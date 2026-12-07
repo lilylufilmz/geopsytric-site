@@ -1,6 +1,6 @@
 // GeoPSYtric offline cache. The page itself is fetched from the network first so new versions arrive,
 // and falls back to the cached copy without connection. Icons and manifest come from the cache.
-const CACHE = "geopsytric-v12p";
+const CACHE = "geopsytric-v12q";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
 self.addEventListener("install", (e) => {

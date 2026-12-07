@@ -54,6 +54,9 @@
   button.btn:active { background: #3a3a46; }
   button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.btn:disabled { opacity: .4; }
+  a.btn { display: inline-block; text-decoration: none; background: var(--accent); border: 1px solid var(--accent); color: #fff;
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  a.btn[hidden] { display: none; }
   .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; width: 100%; }
   .seg button { flex: 1; background: #2a2a33; color: var(--muted); border: 0; border-right: 1px solid var(--line); padding: 8px 0; font-size: 13px; }
   .seg button:last-child { border-right: 0; }
@@ -219,11 +222,14 @@
     <div class="row">
       <button class="btn primary nativeOnly" id="proBuy" hidden>Buy Pro</button>
       <button class="btn nativeOnly" id="proRestore" hidden>Restore purchase</button>
-      <button class="btn primary webOnly" id="proTest">Unlock Pro (test build)</button>
-      <button class="btn webOnly" id="proLock">Back to Free</button>
+      <button class="btn primary testOnly" id="proTest" hidden>Unlock Pro (test build)</button>
+      <button class="btn testOnly" id="proLock" hidden>Back to Free</button>
+      <a class="btn primary storeOnly" id="proAppStore" hidden target="_blank" rel="noopener">Get Pro in the App Store</a>
+      <a class="btn primary storeOnly" id="proPlay" hidden target="_blank" rel="noopener">Get Pro on Google Play</a>
       <button class="btn" id="proClose">Close</button>
     </div>
-    <div class="webOnly" style="color:var(--muted);font-size:12px;margin-top:10px">Test build: buying is not switched on yet. The test button unlocks everything on this device.</div>
+    <div class="testOnly" hidden style="color:var(--muted);font-size:12px;margin-top:10px">Test build: buying is not switched on yet. The test button unlocks everything on this device.</div>
+    <div class="storeOnly" id="proSoon" hidden style="color:var(--muted);font-size:12px;margin-top:10px">Coming to the App Store and Google Play. Pro is bought inside the app.</div>
   </div>
 </div>
 
@@ -3082,6 +3088,12 @@ const fileName = (ext) => "pattern-" + new Date().toISOString().slice(0, 19).rep
 // handed to the system share sheet, where "Save Image", "Save Video" or "Save to Files" sit.
 const WEB_HOME = "https://geopsytric.com/app/"; // public web app: share links from the native app open here (no test unlock)
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// OTTO 07.12.: the public web app (geopsytric.com/app/) never unlocks Pro for free. Only the tester paths
+// (open test path, password beta) and a local copy show the test unlock; everywhere else the Pro sheet points to the stores.
+const TESTER = !NATIVE && (/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href) ||
+  /^https?:$/.test(location.protocol) && /\/(patternlab-7k2q|geopsytric-beta)\//.test(location.pathname));
+const STORE_IOS = "";   // App Store link, filled in once the app is live
+const STORE_PLAY = "";  // Google Play link, filled in once the app is live
 const nativePlugin = (n) => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[n]) || null;
 const blobToBase64 = (blob) => new Promise((res, rej) => {
   const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob);
@@ -3455,8 +3467,8 @@ document.addEventListener("input", (e) => {
 $("proBadge").addEventListener("click", () => openPro(""));
 $("proClose").addEventListener("click", closePro);
 $("proSheet").addEventListener("click", (e) => { if (e.target === $("proSheet")) closePro(); });
-$("proTest").addEventListener("click", () => { if (NATIVE) return; setPro(true); closePro(); toast("Pro unlocked on this device"); });
-$("proLock").addEventListener("click", () => { setPro(false); closePro(); toast("Free version"); });
+$("proTest").addEventListener("click", () => { if (NATIVE || !TESTER) return; setPro(true); closePro(); toast("Pro unlocked on this device"); });
+$("proLock").addEventListener("click", () => { if (!TESTER) return; setPro(false); closePro(); toast("Free version"); });
 $("proRedeem").addEventListener("click", () => toast("Codes work once buying is switched on"));
 
 // ---------- in the iOS app Pro is an Apple in app purchase (one time, non consumable) ----------
@@ -3542,10 +3554,19 @@ syncModeUi();
 // Lily 12.11.: on the hidden web test URL everything is unlocked from the start. Never in the native app.
 const TEST_UNLOCK = false; // public web app: no free test unlock
 let proStart = SELFTEST || TEST_UNLOCK;
-if (!SELFTEST && !TEST_UNLOCK && !NATIVE) try { proStart = localStorage.getItem(PRO_KEY) === "1"; } catch (_) {}
+// a stored test unlock counts only on a tester path; the public web app starts Free every time
+if (!SELFTEST && !TEST_UNLOCK && !NATIVE && TESTER) try { proStart = localStorage.getItem(PRO_KEY) === "1"; } catch (_) {}
 setPro(proStart);
 // the app build never shows the test unlock, even if the purchase plugin is missing
 if (NATIVE) document.querySelectorAll(".webOnly").forEach((el) => { el.hidden = true; el.style.display = "none"; });
+if (TESTER) document.querySelectorAll(".testOnly").forEach((el) => { el.hidden = false; });
+if (!NATIVE && !TESTER) {
+  document.querySelectorAll(".storeOnly").forEach((el) => { el.hidden = false; });
+  if (STORE_IOS) $("proAppStore").href = STORE_IOS; else $("proAppStore").hidden = true;
+  if (STORE_PLAY) $("proPlay").href = STORE_PLAY; else $("proPlay").hidden = true;
+  if (STORE_IOS && STORE_PLAY) $("proSoon").hidden = true;
+  else if (STORE_IOS || STORE_PLAY) $("proSoon").textContent = "Pro is bought inside the app. " + (STORE_IOS ? "Google Play" : "App Store") + " version coming soon.";
+}
 if (NATIVE && iap()) iapInit();
 if (!SELFTEST) loadSaved();
 syncFxUi(); syncAxesQuick();
