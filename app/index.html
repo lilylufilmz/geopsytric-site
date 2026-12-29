@@ -224,8 +224,8 @@
       <button class="btn nativeOnly" id="proRestore" hidden>Restore purchase</button>
       <button class="btn primary testOnly" id="proTest" hidden>Unlock Pro (test build)</button>
       <button class="btn testOnly" id="proLock" hidden>Back to Free</button>
-      <a class="btn primary storeOnly" id="proAppStore" hidden target="_blank" rel="noopener">Get Pro in the App Store</a>
-      <a class="btn primary storeOnly" id="proPlay" hidden target="_blank" rel="noopener">Get Pro on Google Play</a>
+      <a class="btn primary storeOnly" id="proAppStore" hidden target="_blank" rel="noopener">Get the iPhone app</a>
+      <a class="btn primary storeOnly" id="proPlay" hidden target="_blank" rel="noopener">Get the Android app</a>
       <button class="btn" id="proClose">Close</button>
     </div>
     <div class="testOnly" hidden style="color:var(--muted);font-size:12px;margin-top:10px">Test build: buying is not switched on yet. The test button unlocks everything on this device.</div>
@@ -3092,8 +3092,8 @@ const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && windo
 // (open test path, password beta) and a local copy show the test unlock; everywhere else the Pro sheet points to the stores.
 const TESTER = !NATIVE && (/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href) ||
   /^https?:$/.test(location.protocol) && /\/(patternlab-7k2q|geopsytric-beta)\//.test(location.pathname));
-const STORE_IOS = "";   // App Store link, filled in once the app is live
-const STORE_PLAY = "";  // Google Play link, filled in once the app is live
+const STORE_IOS = "https://apps.apple.com/us/app/geopsytric/id6837715824";
+const STORE_PLAY = "https://play.google.com/store/apps/details?id=com.geopsytric.app";
 const nativePlugin = (n) => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[n]) || null;
 const blobToBase64 = (blob) => new Promise((res, rej) => {
   const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob);
@@ -3564,7 +3564,7 @@ if (!NATIVE && !TESTER) {
   document.querySelectorAll(".storeOnly").forEach((el) => { el.hidden = false; });
   if (STORE_IOS) $("proAppStore").href = STORE_IOS; else $("proAppStore").hidden = true;
   if (STORE_PLAY) $("proPlay").href = STORE_PLAY; else $("proPlay").hidden = true;
-  if (STORE_IOS && STORE_PLAY) $("proSoon").hidden = true;
+  if (STORE_IOS && STORE_PLAY) $("proSoon").textContent = "Every tool is free in the iPhone and Android app right now.";
   else if (STORE_IOS || STORE_PLAY) $("proSoon").textContent = "Pro is bought inside the app. " + (STORE_IOS ? "Google Play" : "App Store") + " version coming soon.";
 }
 if (NATIVE && iap()) iapInit();
